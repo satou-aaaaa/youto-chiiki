@@ -28,7 +28,7 @@ body:
     id: good
     attributes:
       label: よかった所
-      placeholder: 例）片麻岩と結晶片岩のちがいがわかった
+      placeholder: 例）「第一種低層住居専用地域」と「第一種中高層住居専用地域」のちがいがわかった
     validations:
       required: false
   - type: textarea
