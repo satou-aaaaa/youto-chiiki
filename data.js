@@ -160,11 +160,27 @@
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）
-  function hardTags(date) {
+  function hardOld(date) {
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2, date).filter((x) => x !== dh), 3);
     return h.map((id, i) => `${id}|${date}:h${i}`);
   }
+  // HARD_FROM の日から、前の日の上級に出た種類を使わない（前の2日にも出ていない種類を先に取る）。過去の日は変えない
+  // （2026-12 game-fun：上級の 48% が前の日の上級と同じ種類。baibai-kimari#27 と同じ形）
+  const HARD_FROM = "2026-12-24", hardMemo = new Map();
+  const dayShift = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  function hardNew(date) {
+    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), all = kindsOf(2, date).filter((x) => x !== dh);
+    const kinds = (d) => hardTags(d).map((t) => t.split("|")[0]), p1 = new Set(kinds(dayShift(date, -1))), p2 = new Set(kinds(dayShift(date, -2)));
+    const fresh = all.filter((x) => !p1.has(x) && !p2.has(x)), mid = all.filter((x) => !p1.has(x) && p2.has(x));
+    const h = [...pickN(R, fresh, fresh.length), ...pickN(R, mid, mid.length), ...pickN(R, all.filter((x) => p1.has(x)), all.length)].slice(0, 3);
+    return h.map((id, i) => `${id}|${date}:h${i}`);
+  }
+  function hardTags(date) {
+    if (date < HARD_FROM) return hardOld(date);
+    if (!hardMemo.has(date)) for (let d = HARD_FROM; d <= date; d = dayShift(d, 1)) if (!hardMemo.has(d)) hardMemo.set(d, hardNew(d));
+    return hardMemo.get(date).slice();
+  }
 
-  const YTO = { KINDS, BY, GROUPS, GRP_OF, GRP_WHY, LV, SRC, LEVELS, ORGS: LEVELS, kindsOf, seedOf, rng, make, keyOf, dailyTags, hardTags, pickN };
+  const YTO = { KINDS, BY, GROUPS, GRP_OF, GRP_WHY, LV, SRC, LEVELS, ORGS: LEVELS, kindsOf, seedOf, rng, make, keyOf, dailyTags, hardTags, HARD_FROM, pickN };
   if (typeof module !== "undefined" && module.exports) module.exports = YTO; else root.YTO = YTO;
 })(typeof self !== "undefined" ? self : this);

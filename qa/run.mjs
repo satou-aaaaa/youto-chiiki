@@ -91,6 +91,16 @@ const NEVER = { ichitei: ["第二種低層住居専用地域", "田園住居地�
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check("2か月のうちに18種類が全部出る・前の日と同じ組の日が少ない", cover.size === 18 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  // 上級は前の日の上級に出た種類を使わない（HARD_FROM の日から。それ以前の日は変えない。2026-12 game-fun：上級の 48% が前の日と同じ種類）
+  check("上級の作り方を固定：2026-12-01 の上級（HARD_FROM より前の日は変えない）", G.hardTags("2026-12-01").join() === "kogyo2|2026-12-01:h0,kinsho2|2026-12-01:h1,junko2|2026-12-01:h2", G.hardTags("2026-12-01").join());
+  { let hn = 0, hrep = 0, hbad = 0, pk = null;
+    for (let i = 0; i < 365 * 3; i++) {
+      const d = new Date(Date.parse(G.HARD_FROM) + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]);
+      if (JSON.stringify(G.hardTags(d)) !== JSON.stringify(ks.map((k, j) => `${k}|${d}:h${j}`))) hbad++;
+      if (pk) for (const k of ks) { hn++; if (pk.includes(k)) hrep++; }
+      pk = ks;
+    }
+    check("上級：前の日の上級と同じ種類が0（3年分）・どの日も種類は重ならない", hrep === 0 && hbad === 0, `${hrep}/${hn}・形 ${hbad}`); }
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-17 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-17")[0]);
   check("第1回（2026-11-17）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
